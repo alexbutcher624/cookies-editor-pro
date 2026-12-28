@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>Cookies Editor Pro</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-row">
+        <img src="images/icon-48.png" alt="" class="brand-icon">
+        <div class="title-wrap">
+          <div class="app-title">Cookies Editor Pro</div>
+          <div id="domainLabel" class="domain-pill">Loading tab…</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="toggleEnabledBtn" class="icon-btn" title="Enable/Disable on this site" aria-label="Toggle site state">
+          <span class="status-dot"></span>
+        </button>
+        <button id="refreshBtn" class="icon-btn" title="Refresh cookies" aria-label="Refresh">↻</button>
+        <button id="settingsBtn" class="icon-btn" title="Extension settings" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <!-- Disabled Banner -->
+    <div id="disabledBanner" class="banner banner-warn hidden">
+      <span id="disabledBannerText">Paused for this website.</span>
+      <button id="resumeBtn" class="btn-inline">Enable</button>
+    </div>
+
+    <!-- Error / Status Notice -->
+    <div id="statusNotice" class="banner hidden"></div>
+
+    <!-- Search + Scope + Filters -->
+    <section class="controls-bar">
+      <div class="search-row">
+        <input id="searchInput" type="search" placeholder="Search cookie name or value…" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button id="scopeToggleBtn" class="scope-btn" title="Toggle host vs parent domain cookies">Subdomains</button>
+      </div>
+      <div class="filter-row">
+        <button class="chip active" data-filter="all">All <span id="countAll">0</span></button>
+        <button class="chip" data-filter="httpOnly">HttpOnly</button>
+        <button class="chip" data-filter="secure">Secure</button>
+        <button class="chip" data-filter="session">Session</button>
+        <button class="chip" data-filter="dom">DOM</button>
+      </div>
+    </section>
+
+    <!-- Cookie List -->
+    <main id="cookieList" class="cookie-list">
+      <div class="empty-state">
+        <div class="empty-title">Loading cookies…</div>
+      </div>
+    </main>
+
+    <!-- Bottom Action Bar -->
+    <footer class="bottom-bar">
+      <button id="addBtn" class="bar-btn bar-primary">+ Add</button>
+      <button id="importBtn" class="bar-btn">Import</button>
+      <button id="exportBtn" class="bar-btn">Export</button>
+      <button id="clearAllBtn" class="bar-btn bar-danger">Clear</button>
+    </footer>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Add / Edit Modal -->
+  <div id="editModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2 id="editModalTitle">Add Cookie</h2>
+        <button class="icon-btn" data-close="editModal">✕</button>
+      </div>
+      <form id="editForm" class="sheet-body">
+        <label class="field">
+          <span>Name</span>
+          <input id="fName" type="text" required autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="session_id">
+        </label>
+        <label class="field">
+          <span>Value</span>
+          <textarea id="fValue" rows="3" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Paste cookie value…"></textarea>
+        </label>
+        <div class="grid-2">
+          <label class="field">
+            <span>Domain</span>
+            <input id="fDomain" type="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="example.com">
+          </label>
+          <label class="field">
+            <span>Path</span>
+            <input id="fPath" type="text" value="/" autocapitalize="off" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <div class="grid-2">
+          <label class="field">
+            <span>SameSite</span>
+            <select id="fSameSite">
+              <option value="">Default (unspecified)</option>
+              <option value="lax">Lax</option>
+              <option value="strict">Strict</option>
+              <option value="no_restriction">None (requires Secure)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Expiry (local)</span>
+            <input id="fExpiry" type="datetime-local">
+          </label>
+        </div>
+        <div class="preset-row">
+          <button type="button" class="mini-pill" data-exp="session">Session</button>
+          <button type="button" class="mini-pill" data-exp="1d">+1 day</button>
+          <button type="button" class="mini-pill" data-exp="30d">+30 days</button>
+          <button type="button" class="mini-pill" data-exp="1y">+1 year</button>
+        </div>
+        <div class="toggle-grid">
+          <label class="switch-row"><input id="fSecure" type="checkbox"><span>Secure</span></label>
+          <label class="switch-row"><input id="fHttpOnly" type="checkbox"><span>HttpOnly</span></label>
+          <label class="switch-row"><input id="fHostOnly" type="checkbox"><span>Host Only</span></label>
+          <label class="switch-row"><input id="fSession" type="checkbox"><span>Session</span></label>
+        </div>
+        <div class="sheet-footer">
+          <button id="deleteInModalBtn" type="button" class="bar-btn bar-danger hidden">Delete</button>
+          <button type="button" class="bar-btn" data-close="editModal">Cancel</button>
+          <button type="submit" class="bar-btn bar-primary">Save & Inject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div id="importModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2>Import & Inject Cookies</h2>
+        <button class="icon-btn" data-close="importModal">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="grid-2">
+          <label class="field">
+            <span>Input Format</span>
+            <select id="importFormat">
+              <option value="auto">Auto-Detect</option>
+              <option value="json">JSON (Full / Key-Value)</option>
+              <option value="netscape">Netscape cookies.txt</option>
+              <option value="header">HTTP Cookie Header</option>
+              <option value="setcookie">Set-Cookie Lines</option>
+              <option value="curl">cURL Command</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Load File (.json / .txt)</span>
+            <input id="importFile" type="file" accept=".json,.txt,application/json,text/plain">
+          </label>
+        </div>
+        <label class="field">
+          <span>Paste Cookies</span>
+          <textarea id="importText" rows="7" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder='Paste JSON array, Netscape cookies.txt, "a=1; b=2", Set-Cookie lines, or curl -b "…"'></textarea>
+        </label>
+        <div class="toggle-grid single-col">
+          <label class="switch-row"><input id="optClearBefore" type="checkbox"><span>Clear existing cookies on this site before injecting</span></label>
+          <label class="switch-row"><input id="optForceCurrentHost" type="checkbox"><span>Force cookies onto current tab host when domain mismatches</span></label>
+          <label class="switch-row"><input id="optReloadAfter" type="checkbox" checked><span>Reload active Safari tab after injection</span></label>
+        </div>
+        <div id="importSummary" class="summary-box hidden"></div>
+        <div class="sheet-footer">
+          <button type="button" class="bar-btn" data-close="importModal">Close</button>
+          <button id="doImportBtn" type="button" class="bar-btn bar-primary">Inject Cookies</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="exportModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2>Export Cookies</h2>
+        <button class="icon-btn" data-close="exportModal">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="filter-row" id="exportFormatTabs">
+          <button class="chip active" data-efmt="json">JSON</button>
+          <button class="chip" data-efmt="json_min">JSON Map</button>
+          <button class="chip" data-efmt="netscape">Netscape</button>
+          <button class="chip" data-efmt="header">Header</button>
+          <button class="chip" data-efmt="setcookie">Set-Cookie</button>
+        </div>
+        <textarea id="exportText" rows="10" readonly spellcheck="false"></textarea>
+        <div class="sheet-footer">
+          <button id="downloadExportBtn" type="button" class="bar-btn">Download</button>
+          <button id="copyExportBtn" type="button" class="bar-btn bar-primary">Copy All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="sheet">
+      <div class="sheet-header">
+        <h2>Extension Settings</h2>
+        <button class="icon-btn" data-close="settingsModal">✕</button>
+      </div>
+      <div class="sheet-body">
+        <div class="toggle-grid single-col">
+          <label class="switch-row"><input id="sGlobalEnabled" type="checkbox" checked><span>Enable Cookies Editor Pro globally</span></label>
+          <label class="switch-row"><input id="sSitePaused" type="checkbox"><span>Pause injection on current website</span></label>
+          <label class="switch-row"><input id="sShowBadge" type="checkbox" checked><span>Show cookie count badge on toolbar icon</span></label>
+          <label class="switch-row"><input id="sDefaultSubdomains" type="checkbox" checked><span>Include parent/subdomain cookies by default</span></label>
+          <label class="switch-row"><input id="sDefaultReload" type="checkbox" checked><span>Auto-reload tab after import/injection</span></label>
+        </div>
+        <div class="hint-card">
+          <strong>Tip for maximum compatibility:</strong>
+          In iOS Settings → Safari → Extensions → Cookies Editor Pro, set permission for <em>All Websites</em> to <strong>Allow</strong> so <code>HttpOnly</code>, <code>Secure</code>, and subdomain cookies can be managed reliably.
+        </div>
+        <div class="sheet-footer">
+          <button id="resetPausedBtn" type="button" class="bar-btn">Reset Site Rules</button>
+          <button type="button" class="bar-btn bar-primary" data-close="settingsModal">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="cookie-formats.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

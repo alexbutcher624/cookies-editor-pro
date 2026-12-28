@@ -1,0 +1,74 @@
+name: Build Unsigned iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-unsigned-ipa:
+    runs-on: macos-26-intel
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+
+      - name: Install XcodeGen
+        run: |
+          curl -sSL "https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip" -o xcodegen.zip
+          unzip -q xcodegen.zip
+          chmod +x xcodegen/bin/xcodegen
+          sudo mkdir -p /usr/local/bin /usr/local/share
+          sudo cp xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+          sudo cp -R xcodegen/share/xcodegen /usr/local/share/xcodegen
+          rm -rf xcodegen xcodegen.zip
+          xcodegen --version
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned Release app + Safari extension (arm64 iphoneos)
+        run: |
+          xcodebuild clean build \
+            -project CookiesEditorPro.xcodeproj \
+            -scheme CookiesEditorPro \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES
+
+      - name: Package & verify unsigned IPA
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/CookiesEditorPro.app"
+          EXT_PATH="$APP_PATH/PlugIns/CookiesEditorProExtension.appex"
+          echo "=== Main App ==="
+          ls -lh "$APP_PATH"
+          echo "=== Safari Web Extension ==="
+          ls -lh "$EXT_PATH"
+          ls -lh "$EXT_PATH/images"
+          test -f "$EXT_PATH/manifest.json"
+          test -f "$EXT_PATH/popup.html"
+          test -f "$EXT_PATH/popup.js"
+          test -f "$EXT_PATH/cookie-formats.js"
+          test -f "$EXT_PATH/images/icon-48.png"
+          test -f "$EXT_PATH/images/toolbar-32.png"
+          rm -rf Payload CookiesEditorPro-v1.0.0-unsigned.ipa
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/CookiesEditorPro.app
+          rm -f Payload/CookiesEditorPro.app/embedded.mobileprovision
+          rm -f Payload/CookiesEditorPro.app/PlugIns/CookiesEditorProExtension.appex/embedded.mobileprovision
+          zip -qry CookiesEditorPro-v1.0.0-unsigned.ipa Payload
+          ls -lh CookiesEditorPro-v1.0.0-unsigned.ipa
+
+      - name: Upload unsigned IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CookiesEditorPro-v1.0.0-unsigned
+          path: CookiesEditorPro-v1.0.0-unsigned.ipa
+          retention-days: 30

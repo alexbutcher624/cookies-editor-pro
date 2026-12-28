@@ -1,0 +1,78 @@
+name: CookiesEditorPro
+options:
+  bundleIdPrefix: com.cookieseditor
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    ENABLE_BITCODE: NO
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  CookiesEditorPro:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: CookiesEditorPro
+        excludes:
+          - "**/*.md"
+          - "Resources/Info.plist"
+          - "Resources/Assets.xcassets/**"
+      - path: CookiesEditorPro/Resources/Assets.xcassets
+    dependencies:
+      - target: CookiesEditorProExtension
+        embed: true
+    settings:
+      base:
+        PRODUCT_NAME: "CookiesEditorPro"
+        PRODUCT_BUNDLE_IDENTIFIER: com.cookieseditor.pro
+        INFOPLIST_FILE: CookiesEditorPro/Resources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    schemes:
+      CookiesEditorPro:
+        build:
+          targets:
+            CookiesEditorPro: all
+            CookiesEditorProExtension: all
+
+  CookiesEditorProExtension:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: CookiesEditorProExtension/SafariWebExtensionHandler.swift
+      - path: CookiesEditorProExtension/Resources/manifest.json
+        buildPhase: resources
+      - path: CookiesEditorProExtension/Resources/popup.html
+        buildPhase: resources
+      - path: CookiesEditorProExtension/Resources/popup.css
+        buildPhase: resources
+      - path: CookiesEditorProExtension/Resources/popup.js
+        buildPhase: resources
+      - path: CookiesEditorProExtension/Resources/cookie-formats.js
+        buildPhase: resources
+      - path: CookiesEditorProExtension/Resources/background.js
+        buildPhase: resources
+      - path: CookiesEditorProExtension/Resources/images
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: "CookiesEditorProExtension"
+        PRODUCT_BUNDLE_IDENTIFIER: com.cookieseditor.pro.extension
+        INFOPLIST_FILE: CookiesEditorProExtension/Info.plist
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
